@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>選択ソート・添え字＆流れ図連動アプリ（情報Ⅰ P111 例題2）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Fira Code) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+        }
+        .font-code {
+            font-family: 'Fira Code', monospace;
+        }
+        .code-line {
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .code-line.active {
+            background-color: rgba(139, 92, 246, 0.28);
+            border-left: 4px solid #8b5cf6;
+        }
+        .flow-node {
+            transition: all 0.25s ease;
+        }
+        .flow-node.active .flow-shape {
+            fill: #fef3c7;
+            stroke: #f59e0b;
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+        }
+        .flow-node.active-swap .flow-shape {
+            fill: #ffe4e6;
+            stroke: #f43f5e;
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.5));
+        }
+        .array-box {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 lg:h-screen lg:overflow-hidden flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-purple-700 text-white shadow-sm shrink-0">
+        <div class="max-w-7xl mx-auto px-3 py-2 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div>
+                <h1 class="text-base sm:text-lg font-bold flex items-center gap-1.5 leading-tight">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path>
+                    </svg>
+                    選択ソート・添え字＆流れ図連動アプリ
+                    <span class="text-purple-200 text-xs font-normal hidden sm:inline">（情報Ⅰ P111 例題2）</span>
+                </h1>
+            </div>
+            <!-- 配列データのカスタマイズ -->
+            <div class="flex items-center gap-2 bg-purple-800/60 px-2.5 py-1 rounded-lg">
+                <label for="array-input" class="text-xs font-semibold whitespace-nowrap">初期配列 a:</label>
+                <input type="text" id="array-input" value="88, 27, 43"
+                    class="w-28 sm:w-36 px-1.5 py-0.5 text-xs text-slate-800 bg-white rounded border border-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-300 font-code font-bold text-center">
+                <button id="btn-set-array" class="px-2.5 py-0.5 bg-white text-purple-700 hover:bg-purple-50 text-xs font-bold rounded shadow-sm transition">
+                    反映
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 py-2 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:overflow-hidden min-h-0">
+
+        <!-- 左カラム：Pythonプログラム & コンソール出力 -->
+        <div class="lg:col-span-4 flex flex-col gap-2 min-h-0">
+            <div class="bg-slate-900 text-slate-100 rounded-xl shadow overflow-hidden border border-slate-700 flex flex-col shrink-0">
+                <div class="bg-slate-800 px-3 py-1.5 border-b border-slate-700 flex justify-between items-center">
+                    <span class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Python プログラム (P111 例題2)</span>
+                    <span class="flex gap-1">
+                        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                        <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                    </span>
+                </div>
+                <div id="code-container" class="p-2.5 font-code text-[11px] sm:text-xs leading-relaxed overflow-x-auto">
+                    <!-- JavaScriptで行を生成 -->
+                </div>
+            </div>
+
+            <!-- コンソール出力（文字大きめ） -->
+            <div class="bg-slate-800 text-emerald-400 p-3 rounded-xl shadow-inner font-code text-sm flex-grow flex flex-col min-h-0">
+                <div class="text-xs text-slate-400 mb-1.5 border-b border-slate-700 pb-1 shrink-0">実行結果（コンソール出力）</div>
+                <div id="console-output" class="whitespace-pre-wrap leading-relaxed overflow-y-auto flex-grow"></div>
+            </div>
+        </div>
+
+        <!-- 中央カラム：フローチャート（流れ図） -->
+        <div class="lg:col-span-3 flex flex-col min-h-0">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full">
+                <div class="bg-slate-100 px-3 py-1.5 border-b border-slate-200 shrink-0">
+                    <h2 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">流れ図（④〜⑨行目）</h2>
+                </div>
+                <div class="p-1.5 flex items-center justify-center bg-slate-50/50 flex-grow min-h-0">
+                    <!-- 教科書P111の選択ソートのフローチャートをSVGで再現 -->
+                    <svg id="flowchart-svg" viewBox="0 0 260 510" class="w-full h-full max-h-[450px] lg:max-h-full object-contain select-none">
+                        <defs>
+                            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L6,3 z" fill="#7c3aed" />
+                            </marker>
+                        </defs>
+                        <!-- 接続線 -->
+                        <line x1="120" y1="54" x2="120" y2="70" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <line x1="120" y1="112" x2="120" y2="128" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <!-- 判断 Yes -> 交換処理 -->
+                        <line x1="120" y1="190" x2="120" y2="212" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <text x="126" y="205" font-size="10" font-weight="bold" fill="#e11d48">Yes</text>
+
+                        <!-- 判断 No -> ループ終端 j へバイパス -->
+                        <polyline points="182,159 232,159 232,374 120,374" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <text x="190" y="153" font-size="10" font-weight="bold" fill="#475569">No</text>
+
+                        <!-- 交換部分 -->
+                        <line x1="120" y1="252" x2="120" y2="266" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <line x1="120" y1="306" x2="120" y2="320" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <line x1="120" y1="360" x2="120" y2="386" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+
+                        <!-- ループ終端 j -> ループ終端 i -->
+                        <line x1="120" y1="426" x2="120" y2="442" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+
+                        <!-- 1: 外側ループ始端 i -->
+                        <g id="node-loop-i-start" class="flow-node">
+                            <polygon class="flow-shape" points="48,14 192,14 204,26 204,54 36,54 36,26" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="39" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">i = 0, 1, …, n - 2</text>
+                        </g>
+
+                        <!-- 2: 内側ループ始端 j -->
+                        <g id="node-loop-j-start" class="flow-node">
+                            <polygon class="flow-shape" points="48,72 192,72 204,84 204,112 36,112 36,84" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="97" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">j = i+1, i+2, …, n-1</text>
+                        </g>
+
+                        <!-- 3: 判断 (a[i] > a[j]) -->
+                        <g id="node-if" class="flow-node">
+                            <polygon class="flow-shape" points="120,130 182,159 120,188 58,159" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="163" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">a[i] &gt; a[j]</text>
+                        </g>
+
+                        <!-- 4: tmp <- a[i] -->
+                        <g id="node-tmp" class="flow-node">
+                            <rect class="flow-shape" x="55" y="214" width="130" height="36" rx="4" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="236" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">tmp ← a[i]</text>
+                        </g>
+
+                        <!-- 5: a[i] <- a[j] -->
+                        <g id="node-swap1" class="flow-node">
+                            <rect class="flow-shape" x="55" y="268" width="130" height="36" rx="4" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="290" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">a[i] ← a[j]</text>
+                        </g>
+
+                        <!-- 6: a[j] <- tmp -->
+                        <g id="node-swap2" class="flow-node">
+                            <rect class="flow-shape" x="55" y="322" width="130" height="36" rx="4" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="344" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">a[j] ← tmp</text>
+                        </g>
+
+                        <!-- 7: ループ終端 j -->
+                        <g id="node-loop-j-end" class="flow-node">
+                            <polygon class="flow-shape" points="36,388 204,388 204,414 192,426 48,426 36,414" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="411" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">j</text>
+                        </g>
+
+                        <!-- 8: ループ終端 i -->
+                        <g id="node-loop-i-end" class="flow-node">
+                            <polygon class="flow-shape" points="36,444 204,444 204,470 192,482 48,482 36,470" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="467" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">i</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右カラム：解説・配列（添え字ポインタ付）・変数・操作・トレース表 -->
+        <div class="lg:col-span-5 flex flex-col gap-2 min-h-0">
+
+            <!-- 解説ボックス -->
+            <div class="bg-white border-l-4 border-purple-600 px-3 py-2 rounded-r-xl shadow-sm min-h-[54px] flex items-center shrink-0">
+                <p id="explanation-text" class="text-xs font-medium text-slate-700 leading-snug">
+                    「次へ」または「再生」ボタンを押して、選択ソートの添え字の変化を確認してみましょう。
+                </p>
+            </div>
+
+            <!-- 配列の視覚化（添え字ポインタ i, j 付き） -->
+            <div class="bg-white px-3 py-2.5 rounded-xl shadow-sm border border-slate-200 shrink-0">
+                <div class="flex flex-wrap justify-between items-center mb-1.5 gap-1">
+                    <h2 class="text-[11px] font-bold text-slate-600">配列 <span class="font-code text-purple-600">a</span>（添え字 i, j の位置に注目）</h2>
+                    <div class="flex gap-2 text-[10px]">
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-amber-400 inline-block"></span>比較(i, j)</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-rose-500 inline-block"></span>交換中</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-emerald-500 inline-block"></span>確定</span>
+                    </div>
+                </div>
+                <div id="array-visualizer" class="flex justify-center gap-2">
+                    <!-- JSで描画 -->
+                </div>
+            </div>
+
+            <!-- 変数パネル -->
+            <div class="grid grid-cols-4 gap-2 shrink-0">
+                <div class="bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 text-center">
+                    <div class="text-[10px] text-slate-500 font-semibold">要素数 <span class="font-code">n</span></div>
+                    <div id="var-n" class="text-base font-bold font-code text-slate-700">-</div>
+                </div>
+                <div class="bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 text-center">
+                    <div class="text-[10px] text-slate-500 font-semibold">先頭 <span class="font-code">i</span></div>
+                    <div id="var-i" class="text-base font-bold font-code text-purple-600">-</div>
+                </div>
+                <div class="bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 text-center">
+                    <div class="text-[10px] text-slate-500 font-semibold">比較先 <span class="font-code">j</span></div>
+                    <div id="var-j" class="text-base font-bold font-code text-amber-600">-</div>
+                </div>
+                <div class="bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 text-center">
+                    <div class="text-[10px] text-slate-500 font-semibold">退避 <span class="font-code">tmp</span></div>
+                    <div id="var-tmp" class="text-base font-bold font-code text-rose-600">-</div>
+                </div>
+            </div>
+
+            <!-- 操作パネル -->
+            <div class="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-1.5 shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-prev" class="flex-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        ← 前へ
+                    </button>
+                    <button id="btn-next" class="flex-1 px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg text-xs shadow transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        次へ →
+                    </button>
+                    <button id="btn-play" class="flex-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow transition">
+                        ▶ 再生
+                    </button>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                    <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+                        <label for="speed-range">速度:</label>
+                        <input type="range" id="speed-range" min="200" max="1500" step="100" value="800" class="w-20 accent-purple-600">
+                    </div>
+                    <button id="btn-reset" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold rounded-lg text-[11px] transition">
+                        リセット
+                    </button>
+                </div>
+            </div>
+
+            <!-- トレース表（i, j の組ごとに1行・開始時あり） -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col flex-grow min-h-[140px]">
+                <div class="bg-slate-100 px-3 py-1.5 border-b border-slate-200 flex justify-between items-center gap-2 shrink-0">
+                    <h2 class="text-[11px] font-bold text-slate-700">トレース表（添え字 <span class="font-code">i, j</span> の変化）</h2>
+                    <label class="flex items-center gap-1 text-[10px] font-semibold text-slate-600 cursor-pointer bg-white px-2 py-0.5 rounded border border-slate-200">
+                        <input type="checkbox" id="toggle-all-steps" class="rounded text-purple-600 focus:ring-purple-500">
+                        一括表示
+                    </label>
+                </div>
+                <div class="overflow-x-auto overflow-y-auto flex-grow">
+                    <table class="w-full text-left border-collapse text-[11px]">
+                        <thead class="bg-slate-50 text-slate-600 sticky top-0 z-10">
+                            <tr>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center w-9">No</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center w-7 font-code">i</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center w-7 font-code">j</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center font-code">比較 (a[i]&gt;a[j])</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center">交換</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 font-code">配列 a</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trace-table-body" class="divide-y divide-slate-100 font-code">
+                            <!-- JSで描画 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 通知トースト -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-4 py-2 rounded-lg shadow-lg text-sm transform translate-y-20 opacity-0 transition-all duration-300 z-50"></div>
+
+    <script>
+        const codeLines = [
+            { num: 1, text: "a = [88, 27, 43]" },
+            { num: 2, text: "n = len(a)" },
+            { num: 3, text: "print('整列前', a)" },
+            { num: 4, text: "for i in range(0, n - 1, 1):" },
+            { num: 5, text: "    for j in range(i + 1, n, 1):" },
+            { num: 6, text: "        if a[i] > a[j]:" },
+            { num: 7, text: "            tmp = a[i]" },
+            { num: 8, text: "            a[i] = a[j]" },
+            { num: 9, text: "            a[j] = tmp" },
+            { num: 10, text: "print('整列後', a)" }
+        ];
+
+        let initialArray = [88, 27, 43];
+        let steps = [];
+        let currentStepIndex = 0;
+        let playTimer = null;
+
+        // DOM要素
+        const codeContainer = document.getElementById('code-container');
+        const arrayVisualizer = document.getElementById('array-visualizer');
+        const explanationText = document.getElementById('explanation-text');
+        const varN = document.getElementById('var-n');
+        const varI = document.getElementById('var-i');
+        const varJ = document.getElementById('var-j');
+        const varTmp = document.getElementById('var-tmp');
+        const consoleOutput = document.getElementById('console-output');
+        const traceTableBody = document.getElementById('trace-table-body');
+        const toggleAllSteps = document.getElementById('toggle-all-steps');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnPlay = document.getElementById('btn-play');
+        const btnReset = document.getElementById('btn-reset');
+        const btnSetArray = document.getElementById('btn-set-array');
+        const arrayInput = document.getElementById('array-input');
+        const speedRange = document.getElementById('speed-range');
+        const toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2500);
+        }
+
+        function renderCode() {
+            codeLines[0].text = `a = [${initialArray.join(', ')}]`;
+            codeContainer.innerHTML = codeLines.map(line => `
+                <div id="code-line-${line.num}" class="code-line flex px-2 py-0.5 rounded border-l-4 border-transparent">
+                    <span class="w-6 text-slate-500 select-none text-right pr-2">${line.num}</span>
+                    <span class="whitespace-pre">${line.text}</span>
+                </div>
+            `).join('');
+        }
+
+        function generateSteps(arrInput) {
+            const list = [];
+            let a = [...arrInput];
+            const n = a.length;
+            let logs = [];
+            let sortedIndices = [];
+
+            function record(line, nodeId, msg, opts = {}) {
+                list.push({
+                    line,
+                    nodeId,
+                    msg,
+                    a: [...a],
+                    n: opts.n !== undefined ? opts.n : n,
+                    i: opts.i !== undefined ? opts.i : null,
+                    j: opts.j !== undefined ? opts.j : null,
+                    tmp: opts.tmp !== undefined ? opts.tmp : null,
+                    comparing: opts.comparing || [],
+                    swapping: opts.swapping || [],
+                    sorted: [...sortedIndices],
+                    logs: [...logs],
+                    isSwapNode: !!opts.isSwapNode
+                });
+            }
+
+            record(1, null, `配列 a に [${a.join(', ')}] を代入します。`, { n: null });
+            record(2, null, `要素数 n = len(a) = ${n} を求めます。`);
+            logs.push(`整列前 [${a.join(', ')}]`);
+            record(3, null, `整列前の配列 [${a.join(', ')}] を表示します。`);
+
+            for (let i = 0; i < n - 1; i++) {
+                record(4, "node-loop-i-start", `【外側ループ】先頭（確定させる位置）i = ${i} から始めます。(0 〜 ${n - 2})`, { i });
+
+                for (let j = i + 1; j < n; j++) {
+                    record(5, "node-loop-j-start", `【内側ループ】比較対象 j = ${j} を選びます。(${i + 1} 〜 ${n - 1})`, { i, j });
+                    record(6, "node-if", `【判断】a[${i}] (${a[i]}) > a[${j}] (${a[j]}) かどうか比較します。`, { i, j, comparing: [i, j] });
+
+                    if (a[i] > a[j]) {
+                        const tmp = a[i];
+                        record(7, "node-tmp", `Yes！交換します。まず tmp ← a[${i}] (${tmp}) に退避します。`, { i, j, tmp, swapping: [i, j], isSwapNode: true });
+
+                        a[i] = a[j];
+                        record(8, "node-swap1", `a[${i}] ← a[${j}] (${a[j]}) を代入します。`, { i, j, tmp, swapping: [i, j], isSwapNode: true });
+
+                        a[j] = tmp;
+                        record(9, "node-swap2", `a[${j}] ← tmp (${tmp}) を代入し、交換完了！`, { i, j, tmp, swapping: [i, j], isSwapNode: true });
+                        record(5, "node-loop-j-end", `内側ループ終端 j。次の j へ進みます。`, { i, j });
+                    } else {
+                        record(6, "node-loop-j-end", `No（${a[i]} ≤ ${a[j]}）。交換せずループ終端 j へ進みます。`, { i, j, comparing: [i, j] });
+                    }
+                }
+                sortedIndices.push(i);
+                record(4, "node-loop-i-end", `a[${i}] = ${a[i]} が確定しました！外側ループ終端 i へ進みます。`, { i });
+            }
+            sortedIndices.push(n - 1);
+            logs.push(`整列後 [${a.join(', ')}]`);
+            record(10, null, `すべての整列が完了しました！結果を表示します。`);
+
+            return list;
+        }
+
+        function renderStep(index) {
+            const step = steps[index];
+
+            // コードハイライト
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+            const activeCode = document.getElementById(`code-line-${step.line}`);
+            if (activeCode) activeCode.classList.add('active');
+
+            // フローチャートハイライト
+            document.querySelectorAll('.flow-node').forEach(el => el.classList.remove('active', 'active-swap'));
+            if (step.nodeId) {
+                const activeNode = document.getElementById(step.nodeId);
+                if (activeNode) activeNode.classList.add(step.isSwapNode ? 'active-swap' : 'active');
+            }
+
+            // 変数と解説
+            explanationText.textContent = step.msg;
+            varN.textContent = step.n !== null ? step.n : '-';
+            varI.textContent = step.i !== null ? step.i : '-';
+            varJ.textContent = step.j !== null ? step.j : '-';
+            varTmp.textContent = step.tmp !== null ? step.tmp : '-';
+            consoleOutput.textContent = step.logs.join('\n');
+
+            // 配列ビジュアライザー（添え字ポインタ i, j 付き）
+            arrayVisualizer.innerHTML = step.a.map((val, idx) => {
+                let boxClass = "bg-white border-purple-300 text-slate-800";
+                let labels = [];
+                if (step.i === idx) labels.push(`<span class="text-purple-700 font-bold">i</span>`);
+                if (step.j === idx) labels.push(`<span class="text-amber-600 font-bold">j</span>`);
+
+                if (step.swapping.includes(idx)) {
+                    boxClass = "bg-rose-500 border-rose-600 text-white shadow-md scale-105";
+                } else if (step.comparing.includes(idx)) {
+                    boxClass = "bg-amber-400 border-amber-500 text-slate-900 shadow-md scale-105";
+                } else if (step.sorted.includes(idx)) {
+                    boxClass = "bg-emerald-500 border-emerald-600 text-white";
+                }
+
+                return `
+                    <div class="flex flex-col items-center gap-0.5 flex-1 max-w-[72px]">
+                        <div class="text-[10px] font-code h-4 flex items-center gap-1">${labels.join('/')}</div>
+                        <div class="array-box w-full h-11 border-2 rounded-lg flex items-center justify-center font-code font-bold text-sm sm:text-base ${boxClass}">
+                            ${val}
+                        </div>
+                        <span class="text-[10px] font-code font-semibold text-slate-500">a[${idx}]</span>
+                    </div>
+                `;
+            }).join('');
+
+            btnPrev.disabled = (index === 0);
+            btnNext.disabled = (index === steps.length - 1);
+            renderTraceTable(index);
+        }
+
+        // トレース表（i, j の組ごとに1行・開始時行あり）
+        function renderTraceTable(currentIndex) {
+            const showAll = toggleAllSteps.checked;
+            const rows = [];
+
+            for (let k = 0; k < steps.length; k++) {
+                const s = steps[k];
+                if (s.nodeId === "node-if") {
+                    rows.push({
+                        startStep: k,
+                        endStep: k,
+                        i: s.i,
+                        j: s.j,
+                        beforeA: [...s.a],
+                        afterA: [...s.a],
+                        swapped: false,
+                        compText: `${s.a[s.i]} > ${s.a[s.j]}`
+                    });
+                } else if (rows.length > 0) {
+                    const last = rows[rows.length - 1];
+                    if (s.line === 7 || s.line === 8 || s.line === 9) {
+                        last.endStep = k;
+                        last.afterA = [...s.a];
+                        last.swapped = true;
+                    } else if (s.nodeId === "node-loop-j-end" && last.i === s.i && last.j === s.j) {
+                        last.endStep = k;
+                    }
+                }
+            }
+
+            const visibleRows = showAll ? rows : rows.filter(r => r.startStep <= currentIndex);
+
+            const initialRowHtml = `
+                <tr class="${currentIndex < (rows[0]?.startStep ?? 999) ? 'bg-purple-50 text-purple-900 font-bold border-l-4 border-purple-500' : 'text-slate-600 border-l-4 border-transparent bg-slate-50/70'} cursor-pointer" data-step="0">
+                    <td class="py-1 px-1.5 text-center text-slate-400 font-sans text-[10px]">開始</td>
+                    <td class="py-1 px-1.5 text-center text-slate-400">-</td>
+                    <td class="py-1 px-1.5 text-center text-slate-400">-</td>
+                    <td class="py-1 px-1.5 text-center text-slate-400 font-sans text-[10px]">初期状態</td>
+                    <td class="py-1 px-1.5 text-center text-slate-400">-</td>
+                    <td class="py-1 px-1.5 whitespace-nowrap">[${initialArray.join(', ')}]</td>
+                </tr>
+            `;
+
+            if (visibleRows.length === 0) {
+                traceTableBody.innerHTML = initialRowHtml + `
+                    <tr>
+                        <td colspan="6" class="py-3 px-3 text-center text-slate-400 font-sans text-[11px]">
+                            比較（if a[i] &gt; a[j]:）が始まると、添え字の組ごとに1行ずつ記録されます。
+                        </td>
+                    </tr>
+                `;
+                traceTableBody.querySelector('tr[data-step="0"]').addEventListener('click', () => {
+                    stopAutoPlay();
+                    currentStepIndex = 0;
+                    renderStep(0);
+                });
+                return;
+            }
+
+            traceTableBody.innerHTML = initialRowHtml + visibleRows.map((r, idx) => {
+                const isCurrent = (currentIndex >= r.startStep && currentIndex <= r.endStep);
+                const rowClass = isCurrent
+                    ? "bg-purple-50 text-purple-900 font-bold border-l-4 border-purple-500 cursor-pointer"
+                    : "hover:bg-slate-50 text-slate-700 border-l-4 border-transparent cursor-pointer";
+
+                const badge = r.swapped
+                    ? `<span class="text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-full text-[10px] font-sans font-bold">あり</span>`
+                    : `<span class="text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-full text-[10px] font-sans">なし</span>`;
+
+                return `
+                    <tr class="${rowClass}" data-step="${r.endStep}">
+                        <td class="py-1 px-1.5 text-center text-slate-500">${idx + 1}</td>
+                        <td class="py-1 px-1.5 text-center text-purple-600">${r.i}</td>
+                        <td class="py-1 px-1.5 text-center text-amber-600">${r.j}</td>
+                        <td class="py-1 px-1.5 text-center whitespace-nowrap">${r.compText}</td>
+                        <td class="py-1 px-1.5 text-center">${badge}</td>
+                        <td class="py-1 px-1.5 whitespace-nowrap">[${r.afterA.join(', ')}]</td>
+                    </tr>
+                `;
+            }).join('');
+
+            traceTableBody.querySelectorAll('tr').forEach(tr => {
+                tr.addEventListener('click', () => {
+                    stopAutoPlay();
+                    currentStepIndex = parseInt(tr.getAttribute('data-step'), 10);
+                    renderStep(currentStepIndex);
+                });
+            });
+        }
+
+        function stopAutoPlay() {
+            if (playTimer) {
+                clearInterval(playTimer);
+                playTimer = null;
+            }
+            btnPlay.textContent = "▶ 再生";
+            btnPlay.classList.replace('bg-amber-600', 'bg-emerald-600');
+        }
+
+        function toggleAutoPlay() {
+            if (playTimer) {
+                stopAutoPlay();
+            } else {
+                if (currentStepIndex === steps.length - 1) {
+                    currentStepIndex = 0;
+                    renderStep(currentStepIndex);
+                }
+                btnPlay.textContent = "⏸ 停止";
+                btnPlay.classList.replace('bg-emerald-600', 'bg-amber-600');
+                const interval = 1700 - parseInt(speedRange.value, 10);
+                playTimer = setInterval(() => {
+                    if (currentStepIndex < steps.length - 1) {
+                        currentStepIndex++;
+                        renderStep(currentStepIndex);
+                    } else {
+                        stopAutoPlay();
+                    }
+                }, interval);
+            }
+        }
+
+        btnPrev.addEventListener('click', () => {
+            stopAutoPlay();
+            if (currentStepIndex > 0) {
+                currentStepIndex--;
+                renderStep(currentStepIndex);
+            }
+        });
+
+        btnNext.addEventListener('click', () => {
+            stopAutoPlay();
+            if (currentStepIndex < steps.length - 1) {
+                currentStepIndex++;
+                renderStep(currentStepIndex);
+            }
+        });
+
+        btnPlay.addEventListener('click', toggleAutoPlay);
+
+        btnReset.addEventListener('click', () => {
+            stopAutoPlay();
+            currentStepIndex = 0;
+            renderStep(0);
+        });
+
+        btnSetArray.addEventListener('click', () => {
+            const parsed = arrayInput.value.split(/[,、\s]+/).map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+            if (parsed.length < 2 || parsed.length > 6) {
+                showToast("2個〜6個の整数を入力してください。");
+                return;
+            }
+            stopAutoPlay();
+            initialArray = parsed;
+            renderCode();
+            steps = generateSteps(initialArray);
+            currentStepIndex = 0;
+            renderStep(0);
+            showToast("初期配列を更新しました！");
+        });
+
+        toggleAllSteps.addEventListener('change', () => renderTraceTable(currentStepIndex));
+
+        window.onload = function () {
+            renderCode();
+            steps = generateSteps(initialArray);
+            renderStep(0);
+        };
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>選択ソート・添え字＆流れ図連動アプリ（情報Ⅰ P111 例題2）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts (Inter & Fira Code) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+        }
+        .font-code {
+            font-family: 'Fira Code', monospace;
+        }
+        .code-line {
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .code-line.active {
+            background-color: rgba(139, 92, 246, 0.28);
+            border-left: 4px solid #8b5cf6;
+        }
+        .flow-node {
+            transition: all 0.25s ease;
+        }
+        .flow-node.active .flow-shape {
+            fill: #fef3c7;
+            stroke: #f59e0b;
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.5));
+        }
+        .flow-node.active-swap .flow-shape {
+            fill: #ffe4e6;
+            stroke: #f43f5e;
+            stroke-width: 3.5;
+            filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.5));
+        }
+        .array-box {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 lg:h-screen lg:overflow-hidden flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-purple-700 text-white shadow-sm shrink-0">
+        <div class="max-w-7xl mx-auto px-3 py-2 flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div>
+                <h1 class="text-base sm:text-lg font-bold flex items-center gap-1.5 leading-tight">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"></path>
+                    </svg>
+                    選択ソート・添え字＆流れ図連動アプリ
+                    <span class="text-purple-200 text-xs font-normal hidden sm:inline">（情報Ⅰ P111 例題2）</span>
+                </h1>
+            </div>
+            <!-- 配列データのカスタマイズ -->
+            <div class="flex items-center gap-2 bg-purple-800/60 px-2.5 py-1 rounded-lg">
+                <label for="array-input" class="text-xs font-semibold whitespace-nowrap">初期配列 a:</label>
+                <input type="text" id="array-input" value="88, 27, 43"
+                    class="w-28 sm:w-36 px-1.5 py-0.5 text-xs text-slate-800 bg-white rounded border border-purple-300 focus:outline-none focus:ring-2 focus:ring-purple-300 font-code font-bold text-center">
+                <button id="btn-set-array" class="px-2.5 py-0.5 bg-white text-purple-700 hover:bg-purple-50 text-xs font-bold rounded shadow-sm transition">
+                    反映
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-3 py-2 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:overflow-hidden min-h-0">
+
+        <!-- 左カラム：Pythonプログラム & コンソール出力 -->
+        <div class="lg:col-span-4 flex flex-col gap-2 min-h-0">
+            <div class="bg-slate-900 text-slate-100 rounded-xl shadow overflow-hidden border border-slate-700 flex flex-col shrink-0">
+                <div class="bg-slate-800 px-3 py-1.5 border-b border-slate-700 flex justify-between items-center">
+                    <span class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Python プログラム (P111 例題2)</span>
+                    <span class="flex gap-1">
+                        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                        <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
+                        <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                    </span>
+                </div>
+                <div id="code-container" class="p-2.5 font-code text-[11px] sm:text-xs leading-relaxed overflow-x-auto">
+                    <!-- JavaScriptで行を生成 -->
+                </div>
+            </div>
+
+            <!-- コンソール出力（文字大きめ） -->
+            <div class="bg-slate-800 text-emerald-400 p-3 rounded-xl shadow-inner font-code text-sm flex-grow flex flex-col min-h-0">
+                <div class="text-xs text-slate-400 mb-1.5 border-b border-slate-700 pb-1 shrink-0">実行結果（コンソール出力）</div>
+                <div id="console-output" class="whitespace-pre-wrap leading-relaxed overflow-y-auto flex-grow"></div>
+            </div>
+        </div>
+
+        <!-- 中央カラム：フローチャート（流れ図） -->
+        <div class="lg:col-span-3 flex flex-col min-h-0">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col h-full">
+                <div class="bg-slate-100 px-3 py-1.5 border-b border-slate-200 shrink-0">
+                    <h2 class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">流れ図（④〜⑨行目）</h2>
+                </div>
+                <div class="p-1.5 flex items-center justify-center bg-slate-50/50 flex-grow min-h-0">
+                    <!-- 教科書P111の選択ソートのフローチャートをSVGで再現 -->
+                    <svg id="flowchart-svg" viewBox="0 0 260 510" class="w-full h-full max-h-[450px] lg:max-h-full object-contain select-none">
+                        <defs>
+                            <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L6,3 z" fill="#7c3aed" />
+                            </marker>
+                        </defs>
+                        <!-- 接続線 -->
+                        <line x1="120" y1="54" x2="120" y2="70" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <line x1="120" y1="112" x2="120" y2="128" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <!-- 判断 Yes -> 交換処理 -->
+                        <line x1="120" y1="190" x2="120" y2="212" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <text x="126" y="205" font-size="10" font-weight="bold" fill="#e11d48">Yes</text>
+
+                        <!-- 判断 No -> ループ終端 j へバイパス -->
+                        <polyline points="182,159 232,159 232,374 120,374" fill="none" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <text x="190" y="153" font-size="10" font-weight="bold" fill="#475569">No</text>
+
+                        <!-- 交換部分 -->
+                        <line x1="120" y1="252" x2="120" y2="266" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <line x1="120" y1="306" x2="120" y2="320" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+                        <line x1="120" y1="360" x2="120" y2="386" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+
+                        <!-- ループ終端 j -> ループ終端 i -->
+                        <line x1="120" y1="426" x2="120" y2="442" stroke="#7c3aed" stroke-width="2" marker-end="url(#arrow)" />
+
+                        <!-- 1: 外側ループ始端 i -->
+                        <g id="node-loop-i-start" class="flow-node">
+                            <polygon class="flow-shape" points="48,14 192,14 204,26 204,54 36,54 36,26" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="39" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">i = 0, 1, …, n - 2</text>
+                        </g>
+
+                        <!-- 2: 内側ループ始端 j -->
+                        <g id="node-loop-j-start" class="flow-node">
+                            <polygon class="flow-shape" points="48,72 192,72 204,84 204,112 36,112 36,84" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="97" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">j = i+1, i+2, …, n-1</text>
+                        </g>
+
+                        <!-- 3: 判断 (a[i] > a[j]) -->
+                        <g id="node-if" class="flow-node">
+                            <polygon class="flow-shape" points="120,130 182,159 120,188 58,159" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="163" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">a[i] &gt; a[j]</text>
+                        </g>
+
+                        <!-- 4: tmp <- a[i] -->
+                        <g id="node-tmp" class="flow-node">
+                            <rect class="flow-shape" x="55" y="214" width="130" height="36" rx="4" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="236" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">tmp ← a[i]</text>
+                        </g>
+
+                        <!-- 5: a[i] <- a[j] -->
+                        <g id="node-swap1" class="flow-node">
+                            <rect class="flow-shape" x="55" y="268" width="130" height="36" rx="4" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="290" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">a[i] ← a[j]</text>
+                        </g>
+
+                        <!-- 6: a[j] <- tmp -->
+                        <g id="node-swap2" class="flow-node">
+                            <rect class="flow-shape" x="55" y="322" width="130" height="36" rx="4" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="344" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">a[j] ← tmp</text>
+                        </g>
+
+                        <!-- 7: ループ終端 j -->
+                        <g id="node-loop-j-end" class="flow-node">
+                            <polygon class="flow-shape" points="36,388 204,388 204,414 192,426 48,426 36,414" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="411" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">j</text>
+                        </g>
+
+                        <!-- 8: ループ終端 i -->
+                        <g id="node-loop-i-end" class="flow-node">
+                            <polygon class="flow-shape" points="36,444 204,444 204,470 192,482 48,482 36,470" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2" />
+                            <text x="120" y="467" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">i</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右カラム：解説・配列（添え字ポインタ付）・変数・操作・トレース表 -->
+        <div class="lg:col-span-5 flex flex-col gap-2 min-h-0">
+
+            <!-- 解説ボックス -->
+            <div class="bg-white border-l-4 border-purple-600 px-3 py-2 rounded-r-xl shadow-sm min-h-[54px] flex items-center shrink-0">
+                <p id="explanation-text" class="text-xs font-medium text-slate-700 leading-snug">
+                    「次へ」または「再生」ボタンを押して、選択ソートの添え字の変化を確認してみましょう。
+                </p>
+            </div>
+
+            <!-- 配列の視覚化（添え字ポインタ i, j 付き） -->
+            <div class="bg-white px-3 py-2.5 rounded-xl shadow-sm border border-slate-200 shrink-0">
+                <div class="flex flex-wrap justify-between items-center mb-1.5 gap-1">
+                    <h2 class="text-[11px] font-bold text-slate-600">配列 <span class="font-code text-purple-600">a</span>（添え字 i, j の位置に注目）</h2>
+                    <div class="flex gap-2 text-[10px]">
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-amber-400 inline-block"></span>比較(i, j)</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-rose-500 inline-block"></span>交換中</span>
+                        <span class="flex items-center gap-1"><span class="w-2 h-2 rounded bg-emerald-500 inline-block"></span>確定</span>
+                    </div>
+                </div>
+                <div id="array-visualizer" class="flex justify-center gap-2">
+                    <!-- JSで描画 -->
+                </div>
+            </div>
+
+            <!-- 変数パネル -->
+            <div class="grid grid-cols-4 gap-2 shrink-0">
+                <div class="bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 text-center">
+                    <div class="text-[10px] text-slate-500 font-semibold">要素数 <span class="font-code">n</span></div>
+                    <div id="var-n" class="text-base font-bold font-code text-slate-700">-</div>
+                </div>
+                <div class="bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 text-center">
+                    <div class="text-[10px] text-slate-500 font-semibold">先頭 <span class="font-code">i</span></div>
+                    <div id="var-i" class="text-base font-bold font-code text-purple-600">-</div>
+                </div>
+                <div class="bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 text-center">
+                    <div class="text-[10px] text-slate-500 font-semibold">比較先 <span class="font-code">j</span></div>
+                    <div id="var-j" class="text-base font-bold font-code text-amber-600">-</div>
+                </div>
+                <div class="bg-white px-2 py-1.5 rounded-lg shadow-sm border border-slate-200 text-center">
+                    <div class="text-[10px] text-slate-500 font-semibold">退避 <span class="font-code">tmp</span></div>
+                    <div id="var-tmp" class="text-base font-bold font-code text-rose-600">-</div>
+                </div>
+            </div>
+
+            <!-- 操作パネル -->
+            <div class="bg-white px-3 py-2 rounded-xl shadow-sm border border-slate-200 flex flex-col gap-1.5 shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-prev" class="flex-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        ← 前へ
+                    </button>
+                    <button id="btn-next" class="flex-1 px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg text-xs shadow transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        次へ →
+                    </button>
+                    <button id="btn-play" class="flex-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow transition">
+                        ▶ 再生
+                    </button>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                    <div class="flex items-center gap-1.5 text-[11px] text-slate-600">
+                        <label for="speed-range">速度:</label>
+                        <input type="range" id="speed-range" min="200" max="1500" step="100" value="800" class="w-20 accent-purple-600">
+                    </div>
+                    <button id="btn-reset" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold rounded-lg text-[11px] transition">
+                        リセット
+                    </button>
+                </div>
+            </div>
+
+            <!-- トレース表（i, j の組ごとに1行・開始時あり） -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col flex-grow min-h-[140px]">
+                <div class="bg-slate-100 px-3 py-1.5 border-b border-slate-200 flex justify-between items-center gap-2 shrink-0">
+                    <h2 class="text-[11px] font-bold text-slate-700">トレース表（添え字 <span class="font-code">i, j</span> の変化）</h2>
+                    <label class="flex items-center gap-1 text-[10px] font-semibold text-slate-600 cursor-pointer bg-white px-2 py-0.5 rounded border border-slate-200">
+                        <input type="checkbox" id="toggle-all-steps" class="rounded text-purple-600 focus:ring-purple-500">
+                        一括表示
+                    </label>
+                </div>
+                <div class="overflow-x-auto overflow-y-auto flex-grow">
+                    <table class="w-full text-left border-collapse text-[11px]">
+                        <thead class="bg-slate-50 text-slate-600 sticky top-0 z-10">
+                            <tr>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center w-9">No</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center w-7 font-code">i</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center w-7 font-code">j</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center font-code">比較 (a[i]&gt;a[j])</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 text-center">交換</th>
+                                <th class="py-1 px-1.5 border-b border-slate-200 font-code">配列 a</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trace-table-body" class="divide-y divide-slate-100 font-code">
+                            <!-- JSで描画 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 通知トースト -->
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-800 text-white px-4 py-2 rounded-lg shadow-lg text-sm transform translate-y-20 opacity-0 transition-all duration-300 z-50"></div>
+
+    <script>
+        const codeLines = [
+            { num: 1, text: "a = [88, 27, 43]" },
+            { num: 2, text: "n = len(a)" },
+            { num: 3, text: "print('整列前', a)" },
+            { num: 4, text: "for i in range(0, n - 1, 1):" },
+            { num: 5, text: "    for j in range(i + 1, n, 1):" },
+            { num: 6, text: "        if a[i] > a[j]:" },
+            { num: 7, text: "            tmp = a[i]" },
+            { num: 8, text: "            a[i] = a[j]" },
+            { num: 9, text: "            a[j] = tmp" },
+            { num: 10, text: "print('整列後', a)" }
+        ];
+
+        let initialArray = [88, 27, 43];
+        let steps = [];
+        let currentStepIndex = 0;
+        let playTimer = null;
+
+        // DOM要素
+        const codeContainer = document.getElementById('code-container');
+        const arrayVisualizer = document.getElementById('array-visualizer');
+        const explanationText = document.getElementById('explanation-text');
+        const varN = document.getElementById('var-n');
+        const varI = document.getElementById('var-i');
+        const varJ = document.getElementById('var-j');
+        const varTmp = document.getElementById('var-tmp');
+        const consoleOutput = document.getElementById('console-output');
+        const traceTableBody = document.getElementById('trace-table-body');
+        const toggleAllSteps = document.getElementById('toggle-all-steps');
+        const btnPrev = document.getElementById('btn-prev');
+        const btnNext = document.getElementById('btn-next');
+        const btnPlay = document.getElementById('btn-play');
+        const btnReset = document.getElementById('btn-reset');
+        const btnSetArray = document.getElementById('btn-set-array');
+        const arrayInput = document.getElementById('array-input');
+        const speedRange = document.getElementById('speed-range');
+        const toast = document.getElementById('toast');
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2500);
+        }
+
+        function renderCode() {
+            codeLines[0].text = `a = [${initialArray.join(', ')}]`;
+            codeContainer.innerHTML = codeLines.map(line => `
+                <div id="code-line-${line.num}" class="code-line flex px-2 py-0.5 rounded border-l-4 border-transparent">
+                    <span class="w-6 text-slate-500 select-none text-right pr-2">${line.num}</span>
+                    <span class="whitespace-pre">${line.text}</span>
+                </div>
+            `).join('');
+        }
+
+        function generateSteps(arrInput) {
+            const list = [];
+            let a = [...arrInput];
+            const n = a.length;
+            let logs = [];
+            let sortedIndices = [];
+
+            function record(line, nodeId, msg, opts = {}) {
+                list.push({
+                    line,
+                    nodeId,
+                    msg,
+                    a: [...a],
+                    n: opts.n !== undefined ? opts.n : n,
+                    i: opts.i !== undefined ? opts.i : null,
+                    j: opts.j !== undefined ? opts.j : null,
+                    tmp: opts.tmp !== undefined ? opts.tmp : null,
+                    comparing: opts.comparing || [],
+                    swapping: opts.swapping || [],
+                    sorted: [...sortedIndices],
+                    logs: [...logs],
+                    isSwapNode: !!opts.isSwapNode
+                });
+            }
+
+            record(1, null, `配列 a に [${a.join(', ')}] を代入します。`, { n: null });
+            record(2, null, `要素数 n = len(a) = ${n} を求めます。`);
+            logs.push(`整列前 [${a.join(', ')}]`);
+            record(3, null, `整列前の配列 [${a.join(', ')}] を表示します。`);
+
+            for (let i = 0; i < n - 1; i++) {
+                record(4, "node-loop-i-start", `【外側ループ】先頭（確定させる位置）i = ${i} から始めます。(0 〜 ${n - 2})`, { i });
+
+                for (let j = i + 1; j < n; j++) {
+                    record(5, "node-loop-j-start", `【内側ループ】比較対象 j = ${j} を選びます。(${i + 1} 〜 ${n - 1})`, { i, j });
+                    record(6, "node-if", `【判断】a[${i}] (${a[i]}) > a[${j}] (${a[j]}) かどうか比較します。`, { i, j, comparing: [i, j] });
+
+                    if (a[i] > a[j]) {
+                        const tmp = a[i];
+                        record(7, "node-tmp", `Yes！交換します。まず tmp ← a[${i}] (${tmp}) に退避します。`, { i, j, tmp, swapping: [i, j], isSwapNode: true });
+
+                        a[i] = a[j];
+                        record(8, "node-swap1", `a[${i}] ← a[${j}] (${a[j]}) を代入します。`, { i, j, tmp, swapping: [i, j], isSwapNode: true });
+
+                        a[j] = tmp;
+                        record(9, "node-swap2", `a[${j}] ← tmp (${tmp}) を代入し、交換完了！`, { i, j, tmp, swapping: [i, j], isSwapNode: true });
+                        record(5, "node-loop-j-end", `内側ループ終端 j。次の j へ進みます。`, { i, j });
+                    } else {
+                        record(6, "node-loop-j-end", `No（${a[i]} ≤ ${a[j]}）。交換せずループ終端 j へ進みます。`, { i, j, comparing: [i, j] });
+                    }
+                }
+                sortedIndices.push(i);
+                record(4, "node-loop-i-end", `a[${i}] = ${a[i]} が確定しました！外側ループ終端 i へ進みます。`, { i });
+            }
+            sortedIndices.push(n - 1);
+            logs.push(`整列後 [${a.join(', ')}]`);
+            record(10, null, `すべての整列が完了しました！結果を表示します。`);
+
+            return list;
+        }
+
+        function renderStep(index) {
+            const step = steps[index];
+
+            // コードハイライト
+            document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+            const activeCode = document.getElementById(`code-line-${step.line}`);
+            if (activeCode) activeCode.classList.add('active');
+
+            // フローチャートハイライト
+            document.querySelectorAll('.flow-node').forEach(el => el.classList.remove('active', 'active-swap'));
+            if (step.nodeId) {
+                const activeNode = document.getElementById(step.nodeId);
+                if (activeNode) activeNode.classList.add(step.isSwapNode ? 'active-swap' : 'active');
+            }
+
+            // 変数と解説
+            explanationText.textContent = step.msg;
+            varN.textContent = step.n !== null ? step.n : '-';
+            varI.textContent = step.i !== null ? step.i : '-';
+            varJ.textContent = step.j !== null ? step.j : '-';
+            varTmp.textContent = step.tmp !== null ? step.tmp : '-';
+            consoleOutput.textContent = step.logs.join('\n');
+
+            // 配列ビジュアライザー（添え字ポインタ i, j 付き）
+            arrayVisualizer.innerHTML = step.a.map((val, idx) => {
+                let boxClass = "bg-white border-purple-300 text-slate-800";
+                let labels = [];
+                if (step.i === idx) labels.push(`<span class="text-purple-700 font-bold">i</span>`);
+                if (step.j === idx) labels.push(`<span class="text-amber-600 font-bold">j</span>`);
+
+                if (step.swapping.includes(idx)) {
+                    boxClass = "bg-rose-500 border-rose-600 text-white shadow-md scale-105";
+                } else if (step.comparing.includes(idx)) {
+                    boxClass = "bg-amber-400 border-amber-500 text-slate-900 shadow-md scale-105";
+                } else if (step.sorted.includes(idx)) {
+                    boxClass = "bg-emerald-500 border-emerald-600 text-white";
+                }
+
+                return `
+                    <div class="flex flex-col items-center gap-0.5 flex-1 max-w-[72px]">
+                        <div class="text-[10px] font-code h-4 flex items-center gap-1">${labels.join('/')}</div>
+                        <div class="array-box w-full h-11 border-2 rounded-lg flex items-center justify-center font-code font-bold text-sm sm:text-base ${boxClass}">
+                            ${val}
+                        </div>
+                        <span class="text-[10px] font-code font-semibold text-slate-500">a[${idx}]</span>
+                    </div>
+                `;
+            }).join('');
+
+            btnPrev.disabled = (index === 0);
+            btnNext.disabled = (index === steps.length - 1);
+            renderTraceTable(index);
+        }
+
+        // トレース表（i, j の組ごとに1行・開始時行あり）
+        function renderTraceTable(currentIndex) {
+            const showAll = toggleAllSteps.checked;
+            const rows = [];
+
+            for (let k = 0; k < steps.length; k++) {
+                const s = steps[k];
+                if (s.nodeId === "node-if") {
+                    rows.push({
+                        startStep: k,
+                        endStep: k,
+                        i: s.i,
+                        j: s.j,
+                        beforeA: [...s.a],
+                        afterA: [...s.a],
+                        swapped: false,
+                        compText: `${s.a[s.i]} > ${s.a[s.j]}`
+                    });
+                } else if (rows.length > 0) {
+                    const last = rows[rows.length - 1];
+                    if (s.line === 7 || s.line === 8 || s.line === 9) {
+                        last.endStep = k;
+                        last.afterA = [...s.a];
+                        last.swapped = true;
+                    } else if (s.nodeId === "node-loop-j-end" && last.i === s.i && last.j === s.j) {
+                        last.endStep = k;
+                    }
+                }
+            }
+
+            const visibleRows = showAll ? rows : rows.filter(r => r.startStep <= currentIndex);
+
+            const initialRowHtml = `
+                <tr class="${currentIndex < (rows[0]?.startStep ?? 999) ? 'bg-purple-50 text-purple-900 font-bold border-l-4 border-purple-500' : 'text-slate-600 border-l-4 border-transparent bg-slate-50/70'} cursor-pointer" data-step="0">
+                    <td class="py-1 px-1.5 text-center text-slate-400 font-sans text-[10px]">開始</td>
+                    <td class="py-1 px-1.5 text-center text-slate-400">-</td>
+                    <td class="py-1 px-1.5 text-center text-slate-400">-</td>
+                    <td class="py-1 px-1.5 text-center text-slate-400 font-sans text-[10px]">初期状態</td>
+                    <td class="py-1 px-1.5 text-center text-slate-400">-</td>
+                    <td class="py-1 px-1.5 whitespace-nowrap">[${initialArray.join(', ')}]</td>
+                </tr>
+            `;
+
+            if (visibleRows.length === 0) {
+                traceTableBody.innerHTML = initialRowHtml + `
+                    <tr>
+                        <td colspan="6" class="py-3 px-3 text-center text-slate-400 font-sans text-[11px]">
+                            比較（if a[i] &gt; a[j]:）が始まると、添え字の組ごとに1行ずつ記録されます。
+                        </td>
+                    </tr>
+                `;
+                traceTableBody.querySelector('tr[data-step="0"]').addEventListener('click', () => {
+                    stopAutoPlay();
+                    currentStepIndex = 0;
+                    renderStep(0);
+                });
+                return;
+            }
+
+            traceTableBody.innerHTML = initialRowHtml + visibleRows.map((r, idx) => {
+                const isCurrent = (currentIndex >= r.startStep && currentIndex <= r.endStep);
+                const rowClass = isCurrent
+                    ? "bg-purple-50 text-purple-900 font-bold border-l-4 border-purple-500 cursor-pointer"
+                    : "hover:bg-slate-50 text-slate-700 border-l-4 border-transparent cursor-pointer";
+
+                const badge = r.swapped
+                    ? `<span class="text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded-full text-[10px] font-sans font-bold">あり</span>`
+                    : `<span class="text-slate-500 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-full text-[10px] font-sans">なし</span>`;
+
+                return `
+                    <tr class="${rowClass}" data-step="${r.endStep}">
+                        <td class="py-1 px-1.5 text-center text-slate-500">${idx + 1}</td>
+                        <td class="py-1 px-1.5 text-center text-purple-600">${r.i}</td>
+                        <td class="py-1 px-1.5 text-center text-amber-600">${r.j}</td>
+                        <td class="py-1 px-1.5 text-center whitespace-nowrap">${r.compText}</td>
+                        <td class="py-1 px-1.5 text-center">${badge}</td>
+                        <td class="py-1 px-1.5 whitespace-nowrap">[${r.afterA.join(', ')}]</td>
+                    </tr>
+                `;
+            }).join('');
+
+            traceTableBody.querySelectorAll('tr').forEach(tr => {
+                tr.addEventListener('click', () => {
+                    stopAutoPlay();
+                    currentStepIndex = parseInt(tr.getAttribute('data-step'), 10);
+                    renderStep(currentStepIndex);
+                });
+            });
+        }
+
+        function stopAutoPlay() {
+            if (playTimer) {
+                clearInterval(playTimer);
+                playTimer = null;
+            }
+            btnPlay.textContent = "▶ 再生";
+            btnPlay.classList.replace('bg-amber-600', 'bg-emerald-600');
+        }
+
+        function toggleAutoPlay() {
+            if (playTimer) {
+                stopAutoPlay();
+            } else {
+                if (currentStepIndex === steps.length - 1) {
+                    currentStepIndex = 0;
+                    renderStep(currentStepIndex);
+                }
+                btnPlay.textContent = "⏸ 停止";
+                btnPlay.classList.replace('bg-emerald-600', 'bg-amber-600');
+                const interval = 1700 - parseInt(speedRange.value, 10);
+                playTimer = setInterval(() => {
+                    if (currentStepIndex < steps.length - 1) {
+                        currentStepIndex++;
+                        renderStep(currentStepIndex);
+                    } else {
+                        stopAutoPlay();
+                    }
+                }, interval);
+            }
+        }
+
+        btnPrev.addEventListener('click', () => {
+            stopAutoPlay();
+            if (currentStepIndex > 0) {
+                currentStepIndex--;
+                renderStep(currentStepIndex);
+            }
+        });
+
+        btnNext.addEventListener('click', () => {
+            stopAutoPlay();
+            if (currentStepIndex < steps.length - 1) {
+                currentStepIndex++;
+                renderStep(currentStepIndex);
+            }
+        });
+
+        btnPlay.addEventListener('click', toggleAutoPlay);
+
+        btnReset.addEventListener('click', () => {
+            stopAutoPlay();
+            currentStepIndex = 0;
+            renderStep(0);
+        });
+
+        btnSetArray.addEventListener('click', () => {
+            const parsed = arrayInput.value.split(/[,、\s]+/).map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n));
+            if (parsed.length < 2 || parsed.length > 6) {
+                showToast("2個〜6個の整数を入力してください。");
+                return;
+            }
+            stopAutoPlay();
+            initialArray = parsed;
+            renderCode();
+            steps = generateSteps(initialArray);
+            currentStepIndex = 0;
+            renderStep(0);
+            showToast("初期配列を更新しました！");
+        });
+
+        toggleAllSteps.addEventListener('change', () => renderTraceTable(currentStepIndex));
+
+        window.onload = function () {
+            renderCode();
+            steps = generateSteps(initialArray);
+            renderStep(0);
+        };
+    </script>
+</body>
+</html>
