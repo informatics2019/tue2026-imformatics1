@@ -1,18 +1,528 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <meta name="theme-color" content="#f4f7fb">
+    <title>トレースシミュレーター | 情報Ⅰ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto+Mono:wght@600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #172033;
+            --muted: #68738a;
+            --line: #e5e9f2;
+            --paper: #ffffff;
+            --canvas: #f4f7fb;
+            --sky: #1677b9;
+            --teal: #16848a;
+            --indigo: #5559a8;
+            --purple: #7650a6;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Noto Sans JP", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 5% 0%, rgba(69, 125, 173, 0.07), transparent 24rem),
+                var(--canvas);
+        }
+
+        .shell {
+            width: min(1120px, calc(100% - 40px));
+            margin: 0 auto;
+        }
+
+        .topbar {
+            height: 76px;
+            border-bottom: 1px solid rgba(216, 223, 235, 0.9);
+            background: rgba(244, 247, 251, 0.88);
+            backdrop-filter: blur(14px);
+        }
+
+        .topbar .shell {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--ink);
+            text-decoration: none;
+        }
+
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            border: 1px solid #dce3ef;
+            border-radius: 11px;
+            background: var(--paper);
+            box-shadow: 0 4px 14px rgba(27, 40, 68, 0.07);
+        }
+
+        .brand-name {
+            font-family: "DM Sans", "Noto Sans JP", sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+
+        .subject-label {
+            color: #788399;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1px solid #dde4ef;
+            border-radius: 999px;
+            padding: 7px 12px;
+            background: rgba(255, 255, 255, 0.7);
+        }
+
+        main {
+            padding: 64px 0 72px;
+        }
+
+        .intro {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: end;
+            gap: 24px;
+            margin-bottom: 42px;
+        }
+
+        .eyebrow {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 14px;
+            color: #7a8599;
+            font-family: "DM Sans", "Noto Sans JP", sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 24px;
+            height: 2px;
+            border-radius: 2px;
+            background: #91a1b8;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(38px, 5vw, 58px);
+            line-height: 1.12;
+            letter-spacing: -0.045em;
+        }
+
+        .intro-copy {
+            max-width: 510px;
+            margin: 16px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+            line-height: 1.9;
+        }
+
+        .progress {
+            min-width: 148px;
+            margin-bottom: 4px;
+            padding: 15px 16px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .progress-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 9px;
+        }
+
+        .progress-label {
+            color: #8993a5;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .progress-count {
+            font-family: "Roboto Mono", monospace;
+            font-size: 13px;
+            color: var(--ink);
+        }
+
+        .progress-track {
+            height: 4px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #e7ebf3;
+        }
+
+        .progress-track span {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: inherit;
+            background: #8295b2;
+        }
+
+        .section {
+            margin-top: 32px;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 0 0 14px;
+        }
+
+        .section-heading h2 {
+            margin: 0;
+            font-size: 13px;
+            letter-spacing: 0.04em;
+        }
+
+        .section-number {
+            display: grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            font-family: "Roboto Mono", monospace;
+            font-size: 11px;
+            background: #e9edf5;
+            color: #637087;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            --accent: var(--sky);
+            --accent-soft: #edf5fb;
+            position: relative;
+            min-height: 210px;
+            display: grid;
+            grid-template-columns: 76px 1fr;
+            gap: 18px;
+            padding: 24px;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: var(--paper);
+            color: inherit;
+            text-decoration: none;
+            box-shadow: 0 8px 24px rgba(38, 51, 82, 0.035);
+            transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+            box-shadow: 0 16px 34px rgba(38, 51, 82, 0.10);
+        }
+
+        .card:focus-visible {
+            outline: 3px solid color-mix(in srgb, var(--accent) 24%, transparent);
+            outline-offset: 3px;
+        }
+
+        .card-teal { --accent: var(--teal); --accent-soft: #edf8f7; }
+        .card-indigo { --accent: var(--indigo); --accent-soft: #f0f1fa; }
+        .card-purple { --accent: var(--purple); --accent-soft: #f4f0f8; }
+
+        .card-icon {
+            width: 76px;
+            height: 76px;
+            display: grid;
+            place-items: center;
+            border-radius: 18px;
+            color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .card-icon svg {
+            width: 34px;
+            height: 34px;
+        }
+
+        .card-body {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .card-kicker {
+            margin-bottom: 7px;
+            color: var(--accent);
+            font-family: "Roboto Mono", monospace;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+        }
+
+        .card h3 {
+            margin: 0;
+            font-size: 19px;
+            line-height: 1.45;
+        }
+
+        .card p {
+            margin: 8px 0 0;
+            color: var(--muted);
+            font-size: 12.5px;
+            line-height: 1.75;
+        }
+
+        .card-action {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-top: auto;
+            padding-top: 18px;
+            color: var(--accent);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .card-action svg {
+            width: 16px;
+            transition: transform 180ms ease;
+        }
+
+        .card:hover .card-action svg {
+            transform: translateX(4px);
+        }
+
+        footer {
+            border-top: 1px solid #e4e8f0;
+        }
+
+        footer .shell {
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #939daf;
+            font-size: 11px;
+        }
+
+        @media (max-width: 760px) {
+            .shell {
+                width: min(100% - 28px, 1120px);
+            }
+
+            .topbar {
+                height: 68px;
+            }
+
+            main {
+                padding: 42px 0 56px;
+            }
+
+            .intro {
+                grid-template-columns: 1fr;
+                margin-bottom: 34px;
+            }
+
+            .progress {
+                display: none;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                min-height: 188px;
+            }
+        }
+
+        @media (max-width: 460px) {
+            .subject-label {
+                display: none;
+            }
+
+            h1 {
+                font-size: 38px;
+            }
+
+            .card {
+                grid-template-columns: 58px 1fr;
+                gap: 14px;
+                padding: 18px;
+            }
+
+            .card-icon {
+                width: 58px;
+                height: 58px;
+                border-radius: 14px;
+            }
+
+            .card-icon svg {
+                width: 28px;
+                height: 28px;
+            }
+
+            .card h3 {
+                font-size: 17px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card,
+            .card-action svg {
+                transition: none;
+            }
+        }
+    </style>
 </head>
 <body>
-    トレースシミュレーター<br>
-        22_探索のプログラム<br>
-            ・例題１「線形探索のプログラム」<br>
-            ・例題２「二分探索のプログラム」<br>
-<br>
-        23_整列のプログラム<br>
-            ・例題１「バブルソートのプログラム」<br>
-            ・例題２「選択ソートのプログラム」<br>
+    <header class="topbar">
+        <div class="shell">
+            <a class="brand" href="./index.html" aria-label="トレースシミュレーター ホーム">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#53617a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 7h16M4 12h11M4 17h7"/>
+                        <circle cx="18" cy="17" r="3"/>
+                        <path d="m20.2 19.2 1.8 1.8"/>
+                    </svg>
+                </span>
+                <span class="brand-name">Trace Lab</span>
+            </a>
+            <span class="subject-label">情報Ⅰ · 学習コンテンツ</span>
+        </div>
+    </header>
+
+    <main>
+        <div class="shell">
+            <section class="intro" aria-labelledby="page-title">
+                <div>
+                    <p class="eyebrow">Learning Simulator</p>
+                    <h1 id="page-title">トレースシミュレーター</h1>
+                    <p class="intro-copy">プログラムの流れと配列の変化を、一歩ずつ確認できます。<br>取り組むテーマを選んで学習を始めましょう。</p>
+                </div>
+                <div class="progress" aria-label="コンテンツ数">
+                    <div class="progress-row">
+                        <span class="progress-label">CONTENTS</span>
+                        <span class="progress-count">4 / 4</span>
+                    </div>
+                    <div class="progress-track"><span></span></div>
+                </div>
+            </section>
+
+            <section class="section" aria-labelledby="search-heading">
+                <div class="section-heading">
+                    <span class="section-number">22</span>
+                    <h2 id="search-heading">探索のプログラム</h2>
+                </div>
+                <div class="cards">
+                    <a class="card" href="./22-senkei.html">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="10.5" cy="10.5" r="5.5"/>
+                                <path d="m14.5 14.5 5 5M7 10.5h7"/>
+                            </svg>
+                        </div>
+                        <div class="card-body">
+                            <span class="card-kicker">EXAMPLE 01</span>
+                            <h3>線形探索</h3>
+                            <p>配列を先頭から順に調べ、探索値を見つける処理をトレースします。</p>
+                            <span class="card-action">シミュレーターを開く
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10h11M11 6l4 4-4 4"/></svg>
+                            </span>
+                        </div>
+                    </a>
+
+                    <a class="card card-teal" href="./22-nibun.html">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="10" cy="10" r="6"/>
+                                <path d="m14.5 14.5 5 5M7 10h6M10 7v6"/>
+                            </svg>
+                        </div>
+                        <div class="card-body">
+                            <span class="card-kicker">EXAMPLE 02</span>
+                            <h3>二分探索</h3>
+                            <p>中央の値との比較から探索範囲を絞り、効率的に探索します。</p>
+                            <span class="card-action">シミュレーターを開く
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10h11M11 6l4 4-4 4"/></svg>
+                            </span>
+                        </div>
+                    </a>
+                </div>
+            </section>
+
+            <section class="section" aria-labelledby="sort-heading">
+                <div class="section-heading">
+                    <span class="section-number">23</span>
+                    <h2 id="sort-heading">整列のプログラム</h2>
+                </div>
+                <div class="cards">
+                    <a class="card card-indigo" href="./23-bubble.html">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 7h12M4 12h9M4 17h6"/>
+                                <path d="m16 5 3 2-3 2M13 10l3 2-3 2"/>
+                            </svg>
+                        </div>
+                        <div class="card-body">
+                            <span class="card-kicker">EXAMPLE 01</span>
+                            <h3>バブルソート</h3>
+                            <p>隣り合う要素を比較・交換しながら、配列を整列します。</p>
+                            <span class="card-action">シミュレーターを開く
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10h11M11 6l4 4-4 4"/></svg>
+                            </span>
+                        </div>
+                    </a>
+
+                    <a class="card card-purple" href="./23-selection.html">
+                        <div class="card-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M5 6h14M5 12h14M5 18h14"/>
+                                <circle cx="8" cy="6" r="1.5" fill="currentColor" stroke="none"/>
+                                <circle cx="11" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+                                <circle cx="14" cy="18" r="1.5" fill="currentColor" stroke="none"/>
+                            </svg>
+                        </div>
+                        <div class="card-body">
+                            <span class="card-kicker">EXAMPLE 02</span>
+                            <h3>選択ソート</h3>
+                            <p>最小の値を選び、先頭の要素と交換して整列を進めます。</p>
+                            <span class="card-action">シミュレーターを開く
+                                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10h11M11 6l4 4-4 4"/></svg>
+                            </span>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer>
+        <div class="shell">
+            <span>TRACE LAB</span>
+            <span>INFORMATICS I</span>
+        </div>
+    </footer>
 </body>
 </html>
